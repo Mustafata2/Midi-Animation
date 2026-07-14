@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animusic — Music Animation Machine</title>
+  <meta name="description" content="MIDI dosyalarını görsel müzik animasyonuna dönüştür" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* Fallback if Google Fonts fails */
+    :root { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  </style>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════ WELCOME SCREEN -->
+  <div id="welcome-screen" class="screen active">
+    <div class="welcome-bg">
+      <canvas id="bg-canvas"></canvas>
+    </div>
+    <div class="welcome-content">
+      <div class="logo-wrap">
+        <div class="logo-icon">
+          <svg viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="30" stroke="url(#lg1)" stroke-width="2"/>
+            <rect x="14" y="28" width="8" height="14" rx="2" fill="url(#lg1)"/>
+            <rect x="26" y="20" width="8" height="22" rx="2" fill="url(#lg2)"/>
+            <rect x="38" y="24" width="8" height="18" rx="2" fill="url(#lg3)"/>
+            <defs>
+              <linearGradient id="lg1" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#FF6B6B"/>
+                <stop offset="1" stop-color="#FF8C42"/>
+              </linearGradient>
+              <linearGradient id="lg2" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4ECDC4"/>
+                <stop offset="1" stop-color="#45B7D1"/>
+              </linearGradient>
+              <linearGradient id="lg3" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#DDA0DD"/>
+                <stop offset="1" stop-color="#96CEB4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1>Animusic</h1>
+          <p>Music Animation Machine</p>
+        </div>
+      </div>
+
+      <div id="drop-zone" class="drop-zone">
+        <div class="drop-icon">
+          <svg viewBox="0 0 80 80" fill="none">
+            <circle cx="40" cy="40" r="38" stroke="currentColor" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <path d="M40 24v24M28 36l12-12 12 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="24" y="52" width="32" height="6" rx="3" fill="currentColor" opacity="0.3"/>
+          </svg>
+        </div>
+        <p class="drop-title">MIDI dosyasını buraya sürükle</p>
+        <p class="drop-sub">veya</p>
+        <button id="browse-btn" class="btn-primary">
+          <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
+            <path d="M3 5a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          Dosya Seç
+        </button>
+        <p class="drop-formats">.mid / .midi formatları desteklenir</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════ PLAYER SCREEN -->
+  <div id="player-screen" class="screen">
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+      <button id="back-btn" class="icon-btn" title="Geri (Welcome)">
+        <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
+          <path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="file-info">
+        <span id="file-name" class="file-name">—</span>
+        <span id="midi-meta" class="midi-meta"></span>
+      </div>
+      <div class="top-actions">
+        <button id="export-btn" class="icon-btn" title="Videoya Aktar (WebM)">
+          <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
+            <path d="M4 16v1a3 3 0 003 3h6a3 3 0 003-3v-1m-4-4l-3 3m0 0l-3-3m3 3V4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="open-btn" class="icon-btn" title="Dosya Aç">
+          <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
+            <path d="M3 5a2 2 0 012-2h4l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+        </button>
+        <button id="theme-btn" class="icon-btn" title="Tema Değiştir">
+          <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
+            <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+          </svg>
+        </button>
+        <button id="fullscreen-btn" class="icon-btn" title="Tam Ekran (F)">
+          <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
+            <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Visualization -->
+    <div class="viz-container">
+      <!-- Canvas -->
+      <canvas id="viz-canvas"></canvas>
+    </div>
+
+    <!-- Channel Panel (collapsible) -->
+    <div id="channel-panel" class="channel-panel collapsed">
+      <div class="channel-panel-header" id="channel-panel-toggle">
+        <span>Kanallar</span>
+        <svg class="chevron" viewBox="0 0 16 16" fill="none" width="14">
+          <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div id="channel-list" class="channel-list"></div>
+    </div>
+
+    <!-- Controls Bar -->
+    <div class="controls-bar">
+      <!-- Transport -->
+      <div class="transport">
+        <button id="reset-btn" class="ctrl-btn" title="Başa Al (R)">
+          <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
+            <path d="M4 10a6 6 0 106-6H4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M4 4v6h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="play-btn" class="ctrl-btn play-btn" title="Oynat/Durdur (Space)">
+          <svg id="play-icon" viewBox="0 0 20 20" fill="currentColor" width="20" height="20">
+            <path d="M6 4l10 6-10 6V4z"/>
+          </svg>
+          <svg id="pause-icon" viewBox="0 0 20 20" fill="currentColor" width="20" height="20" style="display:none">
+            <rect x="4" y="3" width="4" height="14" rx="1"/>
+            <rect x="12" y="3" width="4" height="14" rx="1"/>
+          </svg>
+        </button>
+        <button id="loop-btn" class="ctrl-btn" title="Döngü">
+          <svg viewBox="0 0 20 20" fill="none" width="18" height="18">
+            <path d="M4 8V5h12v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M16 12v3H4v-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M2 7l2-2 2 2M16 13l2 2-2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-wrap">
+        <span id="time-current" class="time-label">0:00</span>
+        <div class="progress-bar-wrap">
+          <div id="progress-bar" class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+            <div id="progress-thumb" class="progress-thumb"></div>
+          </div>
+        </div>
+        <span id="time-total" class="time-label">0:00</span>
+      </div>
+
+      <!-- Settings -->
+      <div class="settings-group">
+        <!-- Volume -->
+        <div class="setting-item" title="Ses Seviyesi">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <path d="M3 7v6h3l5 4V3L6 7H3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M14 7a4 4 0 010 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <input id="volume-slider" type="range" min="0" max="100" value="80" class="slider" />
+          <span id="volume-val" class="slider-val">80%</span>
+        </div>
+
+        <!-- Speed -->
+        <div class="setting-item" title="Oynatma Hızı">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <select id="speed-select" class="select-ctrl">
+            <option value="0.25">0.25x</option>
+            <option value="0.5">0.5x</option>
+            <option value="0.75">0.75x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+        </div>
+
+        <!-- Zoom -->
+        <div class="setting-item" title="Zoom (Pitch Aralığı)">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <circle cx="9" cy="9" r="5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M15 15l-3-3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M7 9h4M9 7v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <input id="zoom-slider" type="range" min="1" max="8" value="3" step="0.5" class="slider" />
+          <span id="zoom-val" class="slider-val">3x</span>
+        </div>
+
+        <!-- Reverb -->
+        <div class="setting-item" title="Yankı (Reverb)">
+          <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+            <path d="M12 4v16m-4-12v8m8-10v12m-12-6v4m16-8v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <input id="reverb-slider" type="range" min="0" max="100" value="0" class="slider" />
+          <span id="reverb-val" class="slider-val">0%</span>
+        </div>
+
+        <!-- Animation Mode -->
+        <div class="setting-item" title="Animasyon Şekli">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/>
+            <path d="M10 6l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="currentColor" opacity="0.5"/>
+          </svg>
+          <select id="mode-select" class="select-ctrl">
+            <option value="classic" selected>Klasik</option>
+            <option value="rounded">Yuvarlak</option>
+            <option value="laser">Lazer</option>
+            <option value="circles">Baloncuk</option>
+          </select>
+        </div>
+
+        <!-- Glow Toggle -->
+        <div class="setting-item" title="Parlama Efekti (Glow)">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <path d="M10 3v2m0 10v2m5.657-11.657l-1.414 1.414M5.757 14.243l-1.414 1.414M20 10h-2M6 10H4m11.657 4.243l-1.414-1.414M7.172 7.172L5.758 5.758M10 14a4 4 0 100-8 4 4 0 000 8z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <label class="toggle-switch">
+            <input type="checkbox" id="glow-toggle" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!-- Orientation -->
+        <div class="setting-item" title="Yön (Orientation)">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <path d="M4 4v12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M8 8l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <select id="orient-select" class="select-ctrl">
+            <option value="horizontal" selected>Yatay</option>
+            <option value="waterfall">Şelale</option>
+          </select>
+        </div>
+
+        <!-- Sparks -->
+        <div class="setting-item" title="Kıvılcım (Sparks)">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <path d="M10 2l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="currentColor"/>
+          </svg>
+          <label class="toggle-switch">
+            <input type="checkbox" id="sparks-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!-- Ripples -->
+        <div class="setting-item" title="Şok Dalgası (Ripples)">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <circle cx="10" cy="10" r="4" stroke="currentColor" stroke-width="1"/>
+            <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+          </svg>
+          <label class="toggle-switch">
+            <input type="checkbox" id="ripples-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!-- Constellation -->
+        <div class="setting-item" title="Takımyıldızı (Constellation)">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <circle cx="5" cy="5" r="2" fill="currentColor"/>
+            <circle cx="15" cy="8" r="2" fill="currentColor"/>
+            <circle cx="10" cy="15" r="2" fill="currentColor"/>
+            <path d="M5 5l10 3-5 7-5-10" stroke="currentColor" stroke-width="1"/>
+          </svg>
+          <label class="toggle-switch">
+            <input type="checkbox" id="constellation-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+        <!-- Audio Visualizer -->
+        <div class="setting-item" title="Ses Dalgası (Audio Visualizer)">
+          <svg viewBox="0 0 20 20" fill="none" width="16" height="16">
+            <path d="M5 15V8m3.3 7V5m3.3 10v-4m3.4 4V10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <label class="toggle-switch">
+            <input type="checkbox" id="visualizer-toggle">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="loading-content">
+      <div class="loading-spinner"></div>
+      <p>MIDI yükleniyor...</p>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../node_modules/tone/build/Tone.js"></script>
+  <script src="../node_modules/@tonejs/midi/build/Midi.js"></script>
+  <script src="js/midi-loader.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
